@@ -4,13 +4,24 @@ Trustline is a dependency-free prototype of a trust layer for autonomous agents.
 
 ## Run locally
 
-Open [`index.html`](./index.html) directly in a browser, or serve the folder with any static server:
+Run the Streamlit app locally:
 
-```bash
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+For a static preview without Streamlit, serve the folder:
+
+```powershell
 python -m http.server 8000
 ```
 
 Then open <http://localhost:8000>.
+
+## Deploy a live demo
+
+On [Streamlit Community Cloud](https://share.streamlit.io/deploy), create an app from this public GitHub repository, select the deployment branch, and set `app.py` as the main file. Streamlit installs the dependencies from `requirements.txt` and provides the public app URL when deployment succeeds.
 
 ## Demo flow
 
@@ -31,7 +42,7 @@ Then open <http://localhost:8000>.
 - **Verification:** the relying party checks signatures, issuer trust, expiry, key binding, and revocation status.
 - **Policy:** task-specific rules compare verified claims to the requested action and produce an allow/block decision with reasons.
 
-The UI uses representative data for the interaction. A production implementation would replace the in-browser fixture with a signed credential registry and Web Crypto verification.
+The profile's reputation is used by policy evaluation, and its seeded history, success rate, completed-action count, and vouches are displayed for the demo agent. Newly evaluated actions are added to its in-memory activity history. A production implementation would replace these in-browser fixtures with a persistent signed credential registry and verifiable activity records.
 
 ## Product thesis (two years)
 

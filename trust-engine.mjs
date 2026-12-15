@@ -52,6 +52,13 @@ export async function createDemoTrust() {
   const agentDid = "did:tl:7f9a...e21c";
   const issuerDid = "did:tl:trustline-issuer";
   const registry = new Map([[agentDid, agentKeys.publicKey]]);
+  const profile = {
+    reputation: 92,
+    reputationThreshold: 80,
+    successRate: 98.7,
+    completedActions: 214,
+    vouches: 8,
+  };
 
   const credential = await issueCredential(issuerKeys.privateKey, {
     id: crypto.randomUUID(),
@@ -70,6 +77,7 @@ export async function createDemoTrust() {
     credential,
     issuerDid,
     issuerKeys,
+    profile,
     registry,
   };
 }

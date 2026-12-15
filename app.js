@@ -21,7 +21,15 @@ const elements = {
   toast: document.querySelector("#toast"),
   trustStatus: document.querySelector("#trustStatus"),
   credentialState: document.querySelector("#credentialState"),
+  credentialCount: document.querySelector("#credentialCount"),
+  credentialName: document.querySelector("#credentialName"),
   credentialScope: document.querySelector("#credentialScope"),
+  scoreValue: document.querySelector("#scoreValue"),
+  scoreBar: document.querySelector("#scoreBar"),
+  profileReputation: document.querySelector("#reputation"),
+  successRate: document.querySelector("#successRate"),
+  completedActions: document.querySelector("#completedActions"),
+  vouches: document.querySelector("#vouches"),
 };
 
 const task = {
@@ -52,7 +60,7 @@ function notify(message) {
   window.setTimeout(() => elements.toast.classList.remove("show"), 2800);
 }
 
-function describeCheck(key, currentTask) {
+function describeCheck(key, currentTask, profile) {
   const descriptions = {
     identityBound: "Request signature matches registered agent key",
     issuerTrusted: "Credential signature verifies against trusted issuer",
@@ -61,7 +69,7 @@ function describeCheck(key, currentTask) {
     notRevoked: "Credential is not revoked",
     scopeCovers: `Granted scope covers ${currentTask.scopeLabel}`,
     withinLimit: `Spend limit covers $${currentTask.amountUsd.toLocaleString()} task`,
-    reputationPasses: "Reputation meets threshold (80)",
+    reputationPasses: `Reputation meets threshold (${profile.reputationThreshold})`,
   };
   return descriptions[key];
 }
@@ -85,12 +93,24 @@ function addActivity(message, result) {
   activityList.prepend(row);
 }
 
+function renderProfile() {
+  const { profile } = context;
+  elements.scoreValue.textContent = String(profile.reputation);
+  elements.profileReputation.textContent = String(profile.reputation);
+  elements.scoreBar.style.width = `${profile.reputation}%`;
+  elements.successRate.textContent = `${profile.successRate}%`;
+  elements.completedActions.textContent = profile.completedActions.toLocaleString();
+  elements.vouches.textContent = String(profile.vouches).padStart(2, "0");
+}
+
 async function renderDecision() {
   const currentTask = spoofed ? spoofedTask : task;
   const result = await evaluateTask({
     context,
     credential,
     revokedCredentialIds,
+    reputation: context.profile.reputation,
+    reputationThreshold: context.profile.reputationThreshold,
     task: currentTask,
     spoofed,
   });
@@ -111,7 +131,7 @@ async function renderDecision() {
     const number = document.createElement("span");
     number.textContent = String(index + 1).padStart(2, "0");
     const description = document.createElement("p");
-    description.textContent = describeCheck(key, currentTask);
+    description.textContent = describeCheck(key, currentTask, context.profile);
     const status = document.createElement("b");
     status.textContent = passed ? "PASS" : "FAIL";
     row.append(number, description, status);
@@ -120,24 +140,27 @@ async function renderDecision() {
   elements.simulateAttack.innerHTML = spoofed
     ? "Restore legitimate agent <span>↗</span>"
     : "Simulate spoofed agent <span>⚡</span>";
-  elements.trustStatus.textContent = revokedCredentialIds.has(credential.claims.id)
+  const credentialRevoked = revokedCredentialIds.has(credential.claims.id);
+  elements.trustStatus.textContent = credentialRevoked
     ? "Current credential revoked. Agent will refuse until a human grants new scoped authority."
     : `Active grant: ${credential.claims.scope} · up to $${credential.claims.spendLimitUsd.toLocaleString()}.`;
-  elements.credentialState.textContent = revokedCredentialIds.has(credential.claims.id)
-    ? "REVOKED"
-    : "VALID";
+  elements.credentialCount.textContent = credentialRevoked ? "01 ACTIVE" : "02 ACTIVE";
+  elements.credentialName.textContent = credential.claims.scope === "payments:routing"
+    ? "Payment-routing authority"
+    : "Vendor negotiation authority";
+  elements.credentialState.textContent = credentialRevoked ? "REVOKED" : "VALID";
   elements.credentialState.classList.toggle(
     "credential-revoked",
-    revokedCredentialIds.has(credential.claims.id),
+    credentialRevoked,
   );
-  elements.credentialScope.textContent =
-    `${credential.claims.scope} · signed by Trustline issuer`;
+  elements.credentialScope.textContent = `${credential.claims.scope} · up to $${credential.claims.spendLimitUsd.toLocaleString()} · signed by Trustline issuer`;
   return result;
 }
 
 async function initialize() {
   context = await createDemoTrust();
   credential = context.credential;
+  renderProfile();
   await renderDecision();
 
   elements.runCheck.addEventListener("click", async () => {

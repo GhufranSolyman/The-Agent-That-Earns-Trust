@@ -38,19 +38,18 @@
             <div class="agent-card">
               <div class="agent-avatar">N</div>
               <div class="agent-details"><h3 id="agentName">NOVA / procurement</h3><p class="mono">did:tl:7f9a...e21c</p></div>
-              <span class="score-badge" id="scoreBadge">92 <small>/ 100</small></span>
+              <span class="score-badge" id="scoreBadge"><span id="scoreValue">92</span> <small>/ 100</small></span>
             </div>
             <div class="score-track"><span id="scoreBar"></span></div>
             <div class="stat-grid">
               <div><span class="label">REPUTATION</span><strong id="reputation">92</strong><small> / 100</small></div>
-              <div><span class="label">SUCCESS RATE</span><strong>98.7%</strong><small> 214 actions</small></div>
-              <div><span class="label">VOUCHES</span><strong>08</strong><small> verified</small></div>
+              <div><span class="label">SUCCESS RATE</span><strong id="successRate">98.7%</strong><small> <span id="completedActions">214</span> actions</small></div>
+              <div><span class="label">VOUCHES</span><strong id="vouches">08</strong><small> verified</small></div>
             </div>
             <div class="section-rule"></div>
-            <div class="subheading"><span class="label">VERIFIABLE CREDENTIALS</span><span class="count">03 ACTIVE</span></div>
+            <div class="subheading"><span class="label">VERIFIABLE CREDENTIALS</span><span class="count" id="credentialCount">02 ACTIVE</span></div>
             <ul class="credential-list" id="credentialList">
-              <li><span class="credential-icon green">✓</span><div><strong>Spending authority</strong><p>Up to $5,000 · expires 14 Mar 2027</p></div><span class="credential-state">VALID</span></li>
-              <li><span class="credential-icon green">✓</span><div><strong>Vendor negotiation</strong><p id="credentialScope">Procurement · signed by Trustline issuer</p></div><span class="credential-state" id="credentialState">VALID</span></li>
+              <li><span class="credential-icon green">✓</span><div><strong id="credentialName">Vendor negotiation authority</strong><p id="credentialScope">Procurement · up to $5,000 · signed by Trustline issuer</p></div><span class="credential-state" id="credentialState">VALID</span></li>
               <li><span class="credential-icon amber">↗</span><div><strong>Identity attestation</strong><p>Bound to hardware key · 2 signers</p></div><span class="credential-state">VALID</span></li>
             </ul>
             <button class="outline-button" id="inspectCredentials">Inspect signed claims <span>↗</span></button>
@@ -84,9 +83,9 @@
           <div class="section-title"><div><span class="label">RECENT ACTIVITY</span><h2>Trust is a history, not a claim.</h2></div><button class="filter-button">ALL EVENTS <span>⌄</span></button></div>
           <div class="activity-table" id="activityList">
             <div class="activity-row activity-header"><span>EVENT</span><span>COUNTERPARTY</span><span>RESULT</span><span>WHEN</span></div>
-            <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Completed purchase order</span><span class="mono">did:tl:3aa1...90bf</span><strong class="result success">✓ SUCCESS</strong><span class="muted">2h ago</span></div>
-            <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Negotiated vendor renewal</span><span class="mono">did:tl:1c77...fa21</span><strong class="result success">✓ SUCCESS</strong><span class="muted">1d ago</span></div>
-            <div class="activity-row"><span class="event"><i class="event-dot red-dot"></i>Attempted over-limit action</span><span class="mono">did:tl:9e02...b441</span><strong class="result blocked">× BLOCKED</strong><span class="muted">3d ago</span></div>
+            <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Completed purchase order</span><span class="mono">did:tl:7f9a...e21c</span><strong class="result success">✓ SUCCESS</strong><span class="muted">2h ago</span></div>
+            <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Negotiated vendor renewal</span><span class="mono">did:tl:7f9a...e21c</span><strong class="result success">✓ SUCCESS</strong><span class="muted">1d ago</span></div>
+            <div class="activity-row"><span class="event"><i class="event-dot red-dot"></i>Attempted over-limit action</span><span class="mono">did:tl:7f9a...e21c</span><strong class="result blocked">× BLOCKED</strong><span class="muted">3d ago</span></div>
           </div>
         </section>
 
