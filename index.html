@@ -50,30 +50,39 @@
             <div class="subheading"><span class="label">VERIFIABLE CREDENTIALS</span><span class="count">03 ACTIVE</span></div>
             <ul class="credential-list" id="credentialList">
               <li><span class="credential-icon green">✓</span><div><strong>Spending authority</strong><p>Up to $5,000 · expires 14 Mar 2027</p></div><span class="credential-state">VALID</span></li>
-              <li><span class="credential-icon green">✓</span><div><strong>Vendor negotiation</strong><p>Procurement · issued by Acme Corp</p></div><span class="credential-state">VALID</span></li>
+              <li><span class="credential-icon green">✓</span><div><strong>Vendor negotiation</strong><p id="credentialScope">Procurement · signed by Trustline issuer</p></div><span class="credential-state" id="credentialState">VALID</span></li>
               <li><span class="credential-icon amber">↗</span><div><strong>Identity attestation</strong><p>Bound to hardware key · 2 signers</p></div><span class="credential-state">VALID</span></li>
             </ul>
             <button class="outline-button" id="inspectCredentials">Inspect signed claims <span>↗</span></button>
+            <div class="authority-controls">
+              <label class="label" for="grantScope">HUMAN-CONTROLLED SCOPE</label>
+              <div class="authority-actions">
+                <select id="grantScope" aria-label="Authority scope to grant">
+                  <option value="procurement:vendor-renewal|5000">Vendor renewal · up to $5,000</option>
+                  <option value="payments:routing|1000">Payment routing · up to $1,000</option>
+                </select>
+                <button class="small-button" id="grantTrust">Grant scope</button>
+                <button class="small-button revoke-button" id="revokeTrust">Revoke active</button>
+              </div>
+              <p class="trust-status" id="trustStatus" role="status">Loading signed authority…</p>
+            </div>
           </div>
 
           <div class="panel decision-panel">
-            <div class="panel-heading"><div><span class="label">LIVE POLICY DECISION</span><h2>Should Nova act?</h2></div><span class="decision-time">UPDATED JUST NOW</span></div>
+            <div class="panel-heading"><div><span class="label">LIVE POLICY DECISION</span><h2>Should Nova accept?</h2></div><span class="decision-time">LOCAL DEMO</span></div>
             <div class="decision-state allow" id="decisionState"><span class="decision-icon">✓</span><div><strong id="decisionTitle">ALLOW</strong><p id="decisionMessage">All required claims match this task.</p></div></div>
             <div class="task-box"><span class="label">INCOMING TASK</span><p id="taskText">“Negotiate a renewal with CloudNine<br /> up to $2,500.”</p><span class="task-tag">PROCUREMENT · $2,500</span></div>
             <div class="rule-list">
-              <div class="rule pass"><span>01</span><p>Identity signature matches registry</p><b>PASS</b></div>
-              <div class="rule pass"><span>02</span><p>Authority covers procurement action</p><b>PASS</b></div>
-              <div class="rule pass"><span>03</span><p>Spend limit exceeds task value</p><b>PASS</b></div>
-              <div class="rule pass"><span>04</span><p>Reputation threshold ≥ 80</p><b>PASS</b></div>
+              <div class="rule pass"><span>01</span><p>Verifying signed claims…</p><b>WAIT</b></div>
             </div>
             <button class="action-button" id="simulateAttack">Simulate spoofed agent <span>⚡</span></button>
-            <p class="microcopy"><span class="lock">▣</span> No private keys leave your device. Verification is cryptographic.</p>
+            <p class="microcopy"><span class="lock">▣</span> ECDSA P-256 demo keys stay in memory; no production key custody.</p>
           </div>
         </section>
 
         <section class="activity-section">
           <div class="section-title"><div><span class="label">RECENT ACTIVITY</span><h2>Trust is a history, not a claim.</h2></div><button class="filter-button">ALL EVENTS <span>⌄</span></button></div>
-          <div class="activity-table">
+          <div class="activity-table" id="activityList">
             <div class="activity-row activity-header"><span>EVENT</span><span>COUNTERPARTY</span><span>RESULT</span><span>WHEN</span></div>
             <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Completed purchase order</span><span class="mono">did:tl:3aa1...90bf</span><strong class="result success">✓ SUCCESS</strong><span class="muted">2h ago</span></div>
             <div class="activity-row"><span class="event"><i class="event-dot green-dot"></i>Negotiated vendor renewal</span><span class="mono">did:tl:1c77...fa21</span><strong class="result success">✓ SUCCESS</strong><span class="muted">1d ago</span></div>
@@ -89,6 +98,6 @@
       <footer><span>TRUSTLINE / AN OPEN TRUST PRIMITIVE</span><span>BUILT FOR THE AGENT ECONOMY <span class="footer-mark">✦</span></span></footer>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <script src="app.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

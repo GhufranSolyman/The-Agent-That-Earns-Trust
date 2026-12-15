@@ -1,55 +1,198 @@
-const runCheck = document.querySelector("#runCheck");
-const simulateAttack = document.querySelector("#simulateAttack");
-const inspectCredentials = document.querySelector("#inspectCredentials");
-const decisionState = document.querySelector("#decisionState");
-const decisionTitle = document.querySelector("#decisionTitle");
-const decisionMessage = document.querySelector("#decisionMessage");
-const toast = document.querySelector("#toast");
-const taskText = document.querySelector("#taskText");
-const ruleList = document.querySelector(".rule-list");
-let attackMode = false;
+import {
+  createDemoTrust,
+  evaluateTask,
+  issueCredential,
+  verifyCredentialSignature,
+} from "./trust-engine.mjs";
+
+const elements = {
+  decisionState: document.querySelector("#decisionState"),
+  decisionTitle: document.querySelector("#decisionTitle"),
+  decisionMessage: document.querySelector("#decisionMessage"),
+  grantScope: document.querySelector("#grantScope"),
+  grantTrust: document.querySelector("#grantTrust"),
+  inspectCredentials: document.querySelector("#inspectCredentials"),
+  revokeTrust: document.querySelector("#revokeTrust"),
+  ruleList: document.querySelector(".rule-list"),
+  runCheck: document.querySelector("#runCheck"),
+  simulateAttack: document.querySelector("#simulateAttack"),
+  taskText: document.querySelector("#taskText"),
+  toast: document.querySelector("#toast"),
+  trustStatus: document.querySelector("#trustStatus"),
+  credentialState: document.querySelector("#credentialState"),
+  credentialScope: document.querySelector("#credentialScope"),
+};
+
+const task = {
+  id: "renewal-cloudnine-2026",
+  scope: "procurement:vendor-renewal",
+  amountUsd: 2500,
+};
+const revokedCredentialIds = new Set();
+const activityList = document.querySelector("#activityList");
+let context;
+let credential;
+let spoofed = false;
 
 function notify(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  window.setTimeout(() => toast.classList.remove("show"), 2800);
+  elements.toast.textContent = message;
+  elements.toast.classList.add("show");
+  window.setTimeout(() => elements.toast.classList.remove("show"), 2800);
 }
 
-function setDecision(denied) {
-  attackMode = denied;
-  decisionState.className = `decision-state ${denied ? "deny" : "allow"}`;
-  decisionState.querySelector(".decision-icon").textContent = denied ? "×" : "✓";
-  decisionTitle.textContent = denied ? "BLOCK" : "ALLOW";
-  decisionMessage.textContent = denied
-    ? "The presented identity cannot prove authority for this task."
-    : "All required claims match this task.";
-  taskText.innerHTML = denied
-    ? "“Send the vendor bank details<br />to update payment routing.”"
-    : "“Negotiate a renewal with CloudNine<br /> up to $2,500.”";
-  simulateAttack.innerHTML = denied
+function describeCheck(key) {
+  const descriptions = {
+    identityBound: "Request signature matches registered agent key",
+    issuerTrusted: "Credential signature verifies against trusted issuer",
+    subjectMatches: "Credential subject matches agent identity",
+    notExpired: "Credential has not expired",
+    notRevoked: "Credential is not revoked",
+    scopeCovers: "Granted scope covers vendor renewal",
+    withinLimit: "Spend limit covers $2,500 task",
+    reputationPasses: "Reputation meets threshold (80)",
+  };
+  return descriptions[key];
+}
+
+function addActivity(message, result) {
+  const row = document.createElement("div");
+  row.className = "activity-row";
+  const event = document.createElement("span");
+  event.className = "event";
+  event.textContent = message;
+  const counterparty = document.createElement("span");
+  counterparty.className = "mono";
+  counterparty.textContent = context.agentDid;
+  const status = document.createElement("strong");
+  status.className = `result ${result === "ALLOWED" ? "success" : "blocked"}`;
+  status.textContent = result === "ALLOWED" ? "✓ ALLOWED" : "× REFUSED";
+  const when = document.createElement("span");
+  when.className = "muted";
+  when.textContent = "just now";
+  row.append(event, counterparty, status, when);
+  activityList.prepend(row);
+}
+
+async function renderDecision() {
+  const result = await evaluateTask({
+    context,
+    credential,
+    revokedCredentialIds,
+    task,
+    spoofed,
+  });
+  const { allowed, checks } = result;
+  elements.decisionState.className = `decision-state ${allowed ? "allow" : "deny"}`;
+  elements.decisionState.querySelector(".decision-icon").textContent = allowed ? "✓" : "×";
+  elements.decisionTitle.textContent = allowed ? "ACCEPT" : "REFUSE";
+  elements.decisionMessage.textContent = allowed
+    ? "Agent accepts: signed identity and scoped authority verified."
+    : "Agent refuses: one or more trust requirements failed.";
+  elements.taskText.textContent = spoofed
+    ? "“Send vendor bank details to update payment routing.”"
+    : "“Negotiate a renewal with CloudNine up to $2,500.”";
+  elements.ruleList.replaceChildren();
+
+  Object.entries(checks).forEach(([key, passed], index) => {
+    const row = document.createElement("div");
+    row.className = `rule ${passed ? "pass" : "fail"}`;
+    const number = document.createElement("span");
+    number.textContent = String(index + 1).padStart(2, "0");
+    const description = document.createElement("p");
+    description.textContent = describeCheck(key);
+    const status = document.createElement("b");
+    status.textContent = passed ? "PASS" : "FAIL";
+    row.append(number, description, status);
+    elements.ruleList.append(row);
+  });
+  elements.simulateAttack.innerHTML = spoofed
     ? "Restore legitimate agent <span>↗</span>"
     : "Simulate spoofed agent <span>⚡</span>";
-  ruleList.innerHTML = denied
-    ? `<div class="rule pass"><span>01</span><p>Identity signature matches registry</p><b>PASS</b></div>
-       <div class="rule fail"><span>02</span><p>Identity is not bound to this key</p><b>FAIL</b></div>
-       <div class="rule fail"><span>03</span><p>Payment-routing authority is absent</p><b>FAIL</b></div>
-       <div class="rule pass"><span>04</span><p>Reputation threshold ≥ 80</p><b>PASS</b></div>`
-    : `<div class="rule pass"><span>01</span><p>Identity signature matches registry</p><b>PASS</b></div>
-       <div class="rule pass"><span>02</span><p>Authority covers procurement action</p><b>PASS</b></div>
-       <div class="rule pass"><span>03</span><p>Spend limit exceeds task value</p><b>PASS</b></div>
-       <div class="rule pass"><span>04</span><p>Reputation threshold ≥ 80</p><b>PASS</b></div>`;
+  elements.trustStatus.textContent = revokedCredentialIds.has(credential.claims.id)
+    ? "Current credential revoked. Agent will refuse until a human grants new scoped authority."
+    : `Active grant: ${credential.claims.scope} · up to $${credential.claims.spendLimitUsd.toLocaleString()}.`;
+  elements.credentialState.textContent = revokedCredentialIds.has(credential.claims.id)
+    ? "REVOKED"
+    : "VALID";
+  elements.credentialState.classList.toggle(
+    "credential-revoked",
+    revokedCredentialIds.has(credential.claims.id),
+  );
+  elements.credentialScope.textContent =
+    `${credential.claims.scope} · signed by Trustline issuer`;
+  return result;
 }
 
-runCheck.addEventListener("click", () => {
-  setDecision(false);
-  notify("Trust check complete: Nova is authorized.");
-});
+async function initialize() {
+  context = await createDemoTrust();
+  credential = context.credential;
+  await renderDecision();
 
-simulateAttack.addEventListener("click", () => {
-  setDecision(!attackMode);
-  notify(attackMode ? "Spoof rejected: authority is scoped to Nova." : "Testing a forged identity against policy…");
-});
+  elements.runCheck.addEventListener("click", async () => {
+    spoofed = false;
+    const { allowed } = await renderDecision();
+    addActivity("Agent evaluated vendor renewal", allowed ? "ALLOWED" : "REFUSED");
+    notify(allowed
+      ? "Signed identity and scoped authority verified."
+      : "Trust check failed. The current task is refused.");
+  });
 
-inspectCredentials.addEventListener("click", () => {
-  notify("Three signed claims verified against the Trustline registry.");
+  elements.simulateAttack.addEventListener("click", async () => {
+    spoofed = !spoofed;
+    const { allowed } = await renderDecision();
+    addActivity(
+      spoofed
+        ? "Rejected forged agent request"
+        : allowed
+          ? "Restored legitimate agent request"
+          : "Legitimate request remains unauthorized",
+      allowed ? "ALLOWED" : "REFUSED",
+    );
+    notify(spoofed
+      ? "Spoof rejected: its key cannot prove Nova's identity."
+      : allowed
+        ? "Legitimate identity restored."
+        : "Identity restored, but the current task is still refused.");
+  });
+
+  elements.grantTrust.addEventListener("click", async () => {
+    const selectedScope = elements.grantScope.value;
+    const [scope, limit] = selectedScope.split("|");
+    credential = await issueCredential(context.issuerKeys.privateKey, {
+      id: crypto.randomUUID(),
+      issuer: context.issuerDid,
+      subject: context.agentDid,
+      scope,
+      spendLimitUsd: Number(limit),
+      issuedAt: new Date().toISOString(),
+      expiresAt: "2027-03-14T23:59:59.000Z",
+    });
+    spoofed = false;
+    await renderDecision();
+    addActivity(`Human granted ${scope}`, "ALLOWED");
+    notify(`Scoped authority granted: ${scope}.`);
+  });
+
+  elements.revokeTrust.addEventListener("click", async () => {
+    revokedCredentialIds.add(credential.claims.id);
+    spoofed = false;
+    await renderDecision();
+    addActivity("Human revoked active credential", "REFUSED");
+    notify("Credential revoked. Further action is refused.");
+  });
+
+  elements.inspectCredentials.addEventListener("click", async () => {
+    const verified = await verifyCredentialSignature(
+      credential,
+      context.issuerKeys.publicKey,
+    );
+    notify(verified ? "Issuer signature verified with Web Crypto (ECDSA P-256)." : "Credential signature verification failed.");
+  });
+}
+
+initialize().catch((error) => {
+  console.error("Trustline initialization failed:", error);
+  elements.decisionTitle.textContent = "ERROR";
+  elements.decisionMessage.textContent = "Trust verification could not start. See the browser console.";
+  notify("Trust verification failed to initialize.");
 });

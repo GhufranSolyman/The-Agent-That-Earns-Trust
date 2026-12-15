@@ -17,7 +17,10 @@ Then open <http://localhost:8000>.
 1. The default policy evaluation allows Nova to negotiate a $2,500 renewal because its procurement credential and $5,000 spend limit are valid.
 2. Click **Simulate spoofed agent** to replace the request with a payment-routing task.
 3. The policy engine blocks it: the presented identity is not bound to the key and has no payment-routing authority.
-4. Click **Restore legitimate agent** or **Run trust check** to return to the allow state.
+4. Click **Restore legitimate agent** to return to the allow state.
+5. Click **Revoke active** and run the trust check; the revoked credential remains blocked even though its signature is valid.
+6. Grant a scope to issue a fresh signed credential. Only the current task's scope and spend limit authorize it; payment-routing authority does not authorize the vendor-renewal task.
+7. Click **Inspect signed claims** to verify the active credential's issuer signature.
 
 ## Architecture snapshot
 
