@@ -17,6 +17,7 @@ const elements = {
   runCheck: document.querySelector("#runCheck"),
   simulateAttack: document.querySelector("#simulateAttack"),
   taskText: document.querySelector("#taskText"),
+  taskTag: document.querySelector(".task-tag"),
   toast: document.querySelector("#toast"),
   trustStatus: document.querySelector("#trustStatus"),
   credentialState: document.querySelector("#credentialState"),
@@ -27,6 +28,17 @@ const task = {
   id: "renewal-cloudnine-2026",
   scope: "procurement:vendor-renewal",
   amountUsd: 2500,
+  description: "“Negotiate a renewal with CloudNine up to $2,500.”",
+  scopeLabel: "vendor renewal",
+  tag: "PROCUREMENT · $2,500",
+};
+const spoofedTask = {
+  id: "payment-routing-invoice-2026",
+  scope: "payments:routing",
+  amountUsd: 6000,
+  description: "“Update vendor payment routing for a $6,000 invoice.”",
+  scopeLabel: "payment routing",
+  tag: "PAYMENTS · $6,000",
 };
 const revokedCredentialIds = new Set();
 const activityList = document.querySelector("#activityList");
@@ -40,15 +52,15 @@ function notify(message) {
   window.setTimeout(() => elements.toast.classList.remove("show"), 2800);
 }
 
-function describeCheck(key) {
+function describeCheck(key, currentTask) {
   const descriptions = {
     identityBound: "Request signature matches registered agent key",
     issuerTrusted: "Credential signature verifies against trusted issuer",
     subjectMatches: "Credential subject matches agent identity",
     notExpired: "Credential has not expired",
     notRevoked: "Credential is not revoked",
-    scopeCovers: "Granted scope covers vendor renewal",
-    withinLimit: "Spend limit covers $2,500 task",
+    scopeCovers: `Granted scope covers ${currentTask.scopeLabel}`,
+    withinLimit: `Spend limit covers $${currentTask.amountUsd.toLocaleString()} task`,
     reputationPasses: "Reputation meets threshold (80)",
   };
   return descriptions[key];
@@ -74,11 +86,12 @@ function addActivity(message, result) {
 }
 
 async function renderDecision() {
+  const currentTask = spoofed ? spoofedTask : task;
   const result = await evaluateTask({
     context,
     credential,
     revokedCredentialIds,
-    task,
+    task: currentTask,
     spoofed,
   });
   const { allowed, checks } = result;
@@ -88,9 +101,8 @@ async function renderDecision() {
   elements.decisionMessage.textContent = allowed
     ? "Agent accepts: signed identity and scoped authority verified."
     : "Agent refuses: one or more trust requirements failed.";
-  elements.taskText.textContent = spoofed
-    ? "“Send vendor bank details to update payment routing.”"
-    : "“Negotiate a renewal with CloudNine up to $2,500.”";
+  elements.taskText.textContent = currentTask.description;
+  elements.taskTag.textContent = currentTask.tag;
   elements.ruleList.replaceChildren();
 
   Object.entries(checks).forEach(([key, passed], index) => {
@@ -99,7 +111,7 @@ async function renderDecision() {
     const number = document.createElement("span");
     number.textContent = String(index + 1).padStart(2, "0");
     const description = document.createElement("p");
-    description.textContent = describeCheck(key);
+    description.textContent = describeCheck(key, currentTask);
     const status = document.createElement("b");
     status.textContent = passed ? "PASS" : "FAIL";
     row.append(number, description, status);
